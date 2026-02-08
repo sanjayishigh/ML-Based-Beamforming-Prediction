@@ -1,0 +1,245 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div class="header" style="margin-bottom: 2rem; border-bottom: 1px solid #334155; padding-bottom: 1rem;">
+    <h1 style="font-weight: 700; letter-spacing: -0.5px;">2D Beam Tracing Visualizer</h1>
+    <p style="color: var(--text-muted); max-width: 600px;">
+        Interactive Digital Twin. Click any location on the map to trigger the Deep Learning model, predict the optimal beam, and inspect the antenna array weights.
+    </p>
+</div>
+
+<div class="grid-layout" style="display: flex; gap: 2.5rem; align-items: flex-start; flex-wrap: wrap;">
+    
+    <div class="card" style="padding: 0; position: relative; border: 2px solid #334155; line-height: 0; box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.3);">
+        <div id="map-wrapper" style="position: relative; width: fit-content;">
+            
+            <img id="map-img" src="{{ url_for('static', filename='scenario.png') }}" 
+                 style="max-width: 800px; width: 100%; display: block; cursor: crosshair;">
+            
+            <canvas id="ray-canvas" style="position: absolute; top: 0; left: 0; pointer-events: none;"></canvas>
+            
+            <div id="marker">
+                <div class="marker-pulse"></div>
+            </div>
+
+        </div>
+    </div>
+
+    <div style="flex: 1; min-width: 320px; display: flex; flex-direction: column; gap: 1rem;">
+        
+        <div class="card" style="padding: 1rem; border-left: 4px solid var(--accent); background: #1e293b;">
+            <h3 style="margin: 0 0 0.5rem 0; font-size: 0.9rem; text-transform: uppercase; color: #94a3b8; letter-spacing: 1px;">System Status</h3>
+            <div id="status-box">
+                <span class="badge" style="background: #334155; color: #cbd5e1;">Waiting for user input...</span>
+            </div>
+        </div>
+
+        <div id="results-list" style="display: flex; flex-direction: column; gap: 1rem;">
+            </div>
+
+    </div>
+
+</div>
+
+<style>
+    /* Marker Styling */
+    #marker {
+        position: absolute; width: 14px; height: 14px; background: #06b6d4;
+        border: 2px solid white; border-radius: 50%; display: none;
+        transform: translate(-50%, -50%); pointer-events: none; z-index: 10;
+        box-shadow: 0 0 0 2px rgba(6, 182, 212, 0.3);
+    }
+    .marker-pulse {
+        width: 100%; height: 100%; border-radius: 50%;
+        animation: pulse 2s infinite;
+        box-shadow: 0 0 0 0 rgba(6, 182, 212, 0.7);
+    }
+    @keyframes pulse {
+        0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(6, 182, 212, 0.7); }
+        70% { transform: scale(1); box-shadow: 0 0 0 10px rgba(6, 182, 212, 0); }
+        100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(6, 182, 212, 0); }
+    }
+
+    /* Result Card Styling */
+    .result-card {
+        background: #1e293b; border-radius: 8px; border: 1px solid #334155;
+        overflow: hidden; transition: all 0.3s ease; position: relative;
+    }
+    .result-card:hover { transform: translateY(-2px); border-color: #475569; }
+    
+    /* Winner State */
+    .result-card.winner { 
+        border: 1px solid #06b6d4; 
+        background: linear-gradient(145deg, #162a3b 0%, #1e293b 100%);
+        box-shadow: 0 10px 15px -3px rgba(6, 182, 212, 0.15);
+    }
+    .result-card.winner::before {
+        content: "CONNECTED";
+        position: absolute; top: 0; right: 0;
+        background: #06b6d4; color: #000;
+        font-size: 0.6rem; font-weight: bold; padding: 2px 8px;
+        border-bottom-left-radius: 6px;
+    }
+
+    /* Weights Grid */
+    .weights-container {
+        margin-top: 10px; padding: 10px; background: #0f172a;
+        border-top: 1px solid #334155;
+    }
+    .weights-grid {
+        display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px;
+    }
+    .weight-chip {
+        background: #1e293b; padding: 4px; border-radius: 4px;
+        font-family: 'Consolas', monospace; font-size: 0.7rem;
+        text-align: center; color: #94a3b8; border: 1px solid #334155;
+    }
+    .weight-chip:hover { border-color: var(--accent); color: #fff; }
+
+    /* Typography */
+    .bs-title { font-size: 1.1rem; font-weight: 700; color: #fff; }
+    .metric-label { font-size: 0.75rem; color: #64748b; text-transform: uppercase; }
+    .metric-value { font-size: 0.9rem; font-weight: 600; color: #e2e8f0; }
+</style>
+
+<script>
+    const img = document.getElementById('map-img');
+    const canvas = document.getElementById('ray-canvas');
+    const ctx = canvas.getContext('2d');
+    const marker = document.getElementById('marker');
+    const statusBox = document.getElementById('status-box');
+    const resultsList = document.getElementById('results-list');
+
+    // Resize Canvas on Load
+    img.onload = function() {
+        canvas.width = img.clientWidth;
+        canvas.height = img.clientHeight;
+    };
+
+    // Click Handler
+    img.onclick = function(e) {
+        const rect = img.getBoundingClientRect();
+        const normX = (e.clientX - rect.left) / rect.width;
+        const normY = (e.clientY - rect.top) / rect.height;
+
+        // UI Loading State
+        statusBox.innerHTML = '<span class="badge" style="background: #fbbf24; color: #000;">Calculating Beam...</span>';
+
+        fetch('/predict', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({ x: normX, y: normY })
+        })
+        .then(res => res.json())
+        .then(data => {
+            updateVisuals(data);
+            renderResults(data);
+        })
+        .catch(err => console.error(err));
+    };
+
+    function updateVisuals(data) {
+        const b = data.bounds;
+        const w = img.clientWidth;
+        const h = img.clientHeight;
+
+        // Coordinate Helpers
+        const mapX = (m) => ((m - b.min_x) / (b.max_x - b.min_x)) * w;
+        const mapY = (m) => ((m - b.min_y) / (b.max_y - b.min_y)) * h;
+
+        // 1. Move User Marker
+        const userPxX = mapX(data.user_pos[0]);
+        const userPxY = mapY(data.user_pos[1]);
+        marker.style.left = userPxX + "px";
+        marker.style.top = userPxY + "px";
+        marker.style.display = 'block';
+
+        // 2. Draw Ray
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        
+        if (data.best_bs_index !== -1) {
+            const bestBSName = data.best_bs_name;
+            const bsLoc = data.bs_locations[bestBSName];
+            const bsPxX = mapX(bsLoc.x);
+            const bsPxY = mapY(bsLoc.y);
+
+            // Beam Line
+            ctx.beginPath();
+            ctx.moveTo(bsPxX, bsPxY);
+            ctx.lineTo(userPxX, userPxY);
+            ctx.strokeStyle = '#06b6d4'; // Cyan
+            ctx.lineWidth = 3;
+            ctx.lineCap = 'round';
+            ctx.shadowBlur = 15;
+            ctx.shadowColor = '#06b6d4';
+            ctx.stroke();
+
+            // BS Dot
+            ctx.beginPath();
+            ctx.arc(bsPxX, bsPxY, 5, 0, 2 * Math.PI);
+            ctx.fillStyle = '#ef4444';
+            ctx.fill();
+
+            // Update Status Box
+            statusBox.innerHTML = `<span class="badge" style="background: #06b6d4; color: #000;">Linked: ${data.best_bs_name}</span>`;
+        } else {
+            statusBox.innerHTML = '<span class="badge" style="background: #ef4444; color: #fff;">No Coverage</span>';
+        }
+    }
+
+    function renderResults(data) {
+        let html = '';
+        
+        // Sort: Best BS first
+        data.predictions.sort((a, b) => b.gain - a.gain);
+
+        data.predictions.forEach(p => {
+            const isWinner = (p.bs_name === data.best_bs_name);
+            const cardClass = isWinner ? 'result-card winner' : 'result-card';
+            const titleColor = isWinner ? '#06b6d4' : '#fff';
+
+            // Generate Weights Grid HTML
+            let weightsHtml = '';
+            if (p.weights && p.weights.length > 0) {
+                weightsHtml = '<div class="weights-grid">';
+                p.weights.forEach((w, idx) => {
+                    weightsHtml += `<div class="weight-chip" title="Antenna ${idx+1}">${w}</div>`;
+                });
+                weightsHtml += '</div>';
+            } else {
+                weightsHtml = '<div style="padding:10px; color:#64748b; font-size:0.8rem; text-align:center;">Signal too weak for beamforming</div>';
+            }
+
+            html += `
+                <div class="${cardClass}">
+                    <div style="padding: 1rem;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
+                            <div class="bs-title" style="color: ${titleColor};">${p.bs_name}</div>
+                            <div style="font-size: 1.2rem; font-weight: bold; color: #fff;">${p.gain} dB</div>
+                        </div>
+                        
+                        <div style="display: flex; gap: 1rem;">
+                            <div>
+                                <div class="metric-label">Beam Index</div>
+                                <div class="metric-value">${p.beam_idx}</div>
+                            </div>
+                            <div>
+                                <div class="metric-label">Status</div>
+                                <div class="metric-value" style="color: ${isWinner ? '#10b981' : '#94a3b8'}">${p.status}</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="weights-container">
+                        <div class="metric-label" style="margin-bottom: 5px;">Active Precoding Weights (8 Antennas)</div>
+                        ${weightsHtml}
+                    </div>
+                </div>
+            `;
+        });
+        
+        resultsList.innerHTML = html;
+    }
+</script>
+
+{% endblock %}
