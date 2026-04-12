@@ -137,14 +137,28 @@
             headers: {'Content-Type': 'application/json'},
             body: JSON.stringify({ x: normX, y: normY })
         })
-        .then(res => res.json())
-        .then(data => {
+        .then(async (res) => {
+            let data;
+            try {
+                data = await res.json();
+            } catch (e) {
+                throw new Error(res.ok ? 'Invalid JSON from server' : `HTTP ${res.status}`);
+            }
+            if (!res.ok || data.error) {
+                const msg = (data && data.error) ? data.error : `Request failed (${res.status})`;
+                statusBox.innerHTML = `<span class="badge" style="background: rgba(255, 23, 68, 0.15); color: var(--danger); border: 1px solid rgba(255, 23, 68, 0.3);">${msg}</span>`;
+                return;
+            }
+            if (!data.predictions || !data.bounds) {
+                statusBox.innerHTML = '<span class="badge" style="background: rgba(255, 23, 68, 0.15); color: var(--danger); border: 1px solid rgba(255, 23, 68, 0.3);">Incomplete response from server</span>';
+                return;
+            }
             updateVisuals(data);
             renderResults(data);
         })
         .catch(err => {
             console.error(err);
-            statusBox.innerHTML = '<span class="badge" style="background: rgba(255, 23, 68, 0.15); color: var(--danger); border: 1px solid rgba(255, 23, 68, 0.3);">System Error</span>';
+            statusBox.innerHTML = '<span class="badge" style="background: rgba(255, 23, 68, 0.15); color: var(--danger); border: 1px solid rgba(255, 23, 68, 0.3);">System Error (network or server)</span>';
         });
     };
 

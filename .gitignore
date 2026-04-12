@@ -11,6 +11,8 @@ city_16_sanfrancisco_3p5/
 # Large Data Files
 *.mat
 *.npz
+# Runtime cache for Vercel / production (generated once via create_light_cache.py)
+!light_cache.npz
 
 # Cache & Temporary Files
 channels_cache.npz

@@ -154,7 +154,14 @@ def compare_page():
 
 @app.route('/predict', methods=['POST'])
 def predict():
-    if not dataset: return jsonify({"error": "Dataset not loaded"})
+    if not dataset:
+        return jsonify({
+            "error": "Dataset not loaded. Add light_cache.npz to the deployment (see create_light_cache.py).",
+        }), 503
+    if not all(i in models for i in (0, 1, 2)):
+        return jsonify({
+            "error": "TFLite models missing under ./models/.",
+        }), 503
     
     data = request.json
     
