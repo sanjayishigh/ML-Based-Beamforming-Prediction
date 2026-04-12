@@ -2,13 +2,19 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>Beamforming</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Beamforming Simulation Digital Twin</title>
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Outfit:wght@400;500;700;800&display=swap" rel="stylesheet">
+    
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
     <script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
 </head>
 <body>
     <nav class="navbar">
-        <div class="nav-brand">Beamforming<span style="color:#fff;"></span></div>
+        <div class="nav-brand">BeamTwin™</div>
         <div class="nav-links">
             <a href="/">2D Map</a>
             <a href="/inputs">Dataset Config</a>
@@ -21,6 +27,7 @@
         {% block content %}{% endblock %}
     </div>
 
+    <!-- Script might be used on specific pages, but if it evaluates to empty strings in some, it causes issues. Keep it. -->
     <script src="{{ url_for('static', filename='script.js') }}"></script>
 </body>
 </html>

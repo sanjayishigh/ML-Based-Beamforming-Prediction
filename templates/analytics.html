@@ -2,86 +2,87 @@
 
 {% block content %}
 
-<div class="header" style="margin-bottom: 2rem;">
+<div class="header" style="margin-bottom: 3rem;">
     <h1>Model Analytics Dashboard</h1>
-    <p style="color: var(--text-muted);">Performance metrics for the Deep Learning models trained on the `city_16_sanfrancisco_3p5` scenario.</p>
+    <p>Performance metrics for the Deep Learning models trained on the `city_16_sanfrancisco_3p5` scenario.</p>
 </div>
 
-<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1.5rem; margin-bottom: 2rem;">
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 2rem; margin-bottom: 3rem;">
     {% for stat in stats %}
-    <div class="card" style="position: relative; overflow: hidden;">
-        <div style="position: absolute; top: 0; left: 0; width: 4px; height: 100%; background: var(--secondary);"></div>
-        <h2 style="color: #fff; font-size: 1.2rem; margin-bottom: 1rem; margin-left: 10px;">{{ stat.name }}</h2>
+    <div class="card" style="position: relative; overflow: hidden; padding: 2rem;">
+        <div style="position: absolute; top: 0; left: 0; width: 6px; height: 100%; background: linear-gradient(180deg, var(--accent), var(--secondary));"></div>
+        <h2 style="color: var(--text-main); font-size: 1.3rem; margin-bottom: 1.5rem; margin-left: 10px;">{{ stat.name }}</h2>
         
         <div style="display: flex; justify-content: space-between; margin-bottom: 1.5rem;">
             <div>
-                <span style="display:block; font-size: 0.7rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px;">Top-1 Accuracy</span>
-                <span style="font-size: 1.8rem; font-weight: bold; color: #fff;">{{ stat.top1 }}</span>
+                <span style="display:block; font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px;">Top-1 Accuracy</span>
+                <span style="font-size: 2rem; font-weight: 800; color: var(--text-main); font-family: var(--font-heading);">{{ stat.top1 }}</span>
             </div>
             <div>
-                <span style="display:block; font-size: 0.7rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px;">Top-3 Accuracy</span>
-                <span style="font-size: 1.8rem; font-weight: bold; color: var(--success);">{{ stat.top3 }}</span>
+                <span style="display:block; font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px;">Top-3 Accuracy</span>
+                <span style="font-size: 2rem; font-weight: 800; color: var(--success); font-family: var(--font-heading);">{{ stat.top3 }}</span>
             </div>
         </div>
 
         <div>
-             <span style="display:block; font-size: 0.8rem; color: var(--text-muted); margin-bottom: 6px;">Beamforming Efficiency</span>
-             <div style="background: #334155; height: 8px; border-radius: 4px; overflow: hidden;">
-                 <div style="background: var(--accent); width: {{ stat.eff }}; height: 100%;"></div>
+             <span style="display:block; font-size: 0.85rem; color: var(--text-muted); margin-bottom: 8px;">Beamforming Efficiency</span>
+             <div style="background: rgba(255,255,255,0.05); height: 10px; border-radius: 5px; overflow: hidden; border: 1px solid rgba(255,255,255,0.1);">
+                 <div style="background: linear-gradient(90deg, var(--accent), var(--secondary)); width: {{ stat.eff }}; height: 100%;"></div>
              </div>
-             <div style="text-align: right; font-size: 0.8rem; color: var(--accent); margin-top: 4px;">{{ stat.eff }}</div>
+             <div style="text-align: right; font-size: 0.85rem; color: var(--accent); margin-top: 6px; font-weight: bold;">{{ stat.eff }}</div>
         </div>
     </div>
     {% endfor %}
 </div>
 
-<div class="grid-layout" style="display: grid; grid-template-columns: 1fr 2fr; gap: 2rem; margin-bottom: 2rem;">
+<div class="grid-layout" style="display: grid; grid-template-columns: 1fr 2fr; gap: 3rem; margin-bottom: 3rem;">
     
     <div class="card">
         <h3>Feature Engineering Insight</h3>
-        <p style="color: var(--text-muted); font-size: 0.9rem;">
+        <p style="color: var(--text-muted); font-size: 0.95rem; line-height: 1.6;">
             How the raw 5G Channel State Information (CSI) is processed before entering the Neural Network.
         </p>
         
-        <div style="margin-top: 1.5rem; background: #0f172a; padding: 1rem; border-radius: 8px; border: 1px solid #334155;">
-            <div style="text-align: center; margin-bottom: 10px; font-weight: bold; color: var(--accent);">Input Tensor Shape: (8, 2, 1)</div>
+        <div style="margin-top: 2rem; background: var(--bg-surface-elevated); padding: 1.5rem; border-radius: 12px; border: 1px solid var(--border-color);">
+            <div style="text-align: center; margin-bottom: 15px; font-weight: bold; color: var(--accent); font-family: var(--font-heading); font-size: 1.1rem;">Input Tensor Shape: (8, 2, 1)</div>
             
-            <div style="display: flex; justify-content: center; gap: 4px;">
-                <div style="display: flex; flex-direction: column; gap: 2px;">
-                    <span style="font-size: 0.7rem; color: #94a3b8; text-align: center;">REAL</span>
+            <div style="display: flex; justify-content: center; gap: 8px;">
+                <div style="display: flex; flex-direction: column; gap: 4px;">
+                    <span style="font-size: 0.75rem; color: var(--text-muted); text-align: center; font-weight: bold;">REAL</span>
                     {% for i in range(8) %}
-                    <div style="width: 40px; height: 15px; background: rgba(6, 182, 212, 0.{{ 9 - i }}); border: 1px solid var(--accent);"></div>
+                    <div style="width: 45px; height: 18px; background: rgba(0, 229, 255, 0.{{ 9 - i }}); border: 1px solid var(--accent); border-radius: 2px;"></div>
                     {% endfor %}
                 </div>
-                <div style="display: flex; flex-direction: column; gap: 2px;">
-                    <span style="font-size: 0.7rem; color: #94a3b8; text-align: center;">IMAG</span>
+                <div style="display: flex; flex-direction: column; gap: 4px;">
+                    <span style="font-size: 0.75rem; color: var(--text-muted); text-align: center; font-weight: bold;">IMAG</span>
                     {% for i in range(8) %}
-                    <div style="width: 40px; height: 15px; background: rgba(139, 92, 246, 0.{{ i + 2 }}); border: 1px solid var(--secondary);"></div>
+                    <div style="width: 45px; height: 18px; background: rgba(177, 0, 232, 0.{{ i + 2 }}); border: 1px solid var(--secondary); border-radius: 2px;"></div>
                     {% endfor %}
                 </div>
             </div>
             
-            <div style="margin-top: 1rem; font-size: 0.8rem; color: #cbd5e1; text-align: center;">
-                <span style="color: var(--accent);">8 Rows</span> (Antennas) × <span style="color: var(--secondary);">2 Cols</span> (Re/Im Components)
+            <div style="margin-top: 1.5rem; font-size: 0.9rem; color: var(--text-muted); text-align: center;">
+                <span style="color: var(--accent); font-weight: bold;">8 Rows</span> (Antennas) × <span style="color: var(--secondary); font-weight: bold;">2 Cols</span> (Re/Im)
             </div>
         </div>
         
-        <ul style="margin-top: 1.5rem; font-size: 0.85rem; color: var(--text-muted); padding-left: 1.2rem;">
-            <li style="margin-bottom: 0.5rem;"><strong>Normalization:</strong> Values scaled to [0, 1] range based on max absolute value.</li>
-            <li style="margin-bottom: 0.5rem;"><strong>Architecture:</strong> 2D CNN (Conv2D -> BatchNorm -> Dense).</li>
-            <li><strong>Output:</strong> Probability distribution over 16 Beams.</li>
+        <ul style="margin-top: 2rem; font-size: 0.9rem; color: var(--text-muted); padding-left: 1.2rem; line-height: 1.8;">
+            <li><strong style="color:var(--text-main);">Normalization:</strong> Values scaled to [0, 1] range based on max absolute value.</li>
+            <li><strong style="color:var(--text-main);">Architecture:</strong> 2D CNN (Conv2D -> BatchNorm -> Dense).</li>
+            <li><strong style="color:var(--text-main);">Output:</strong> Probability distribution over 16 Beams.</li>
         </ul>
     </div>
 
     <div class="card">
-        <h3>Training Convergence (Accuracy vs Epoch)</h3>
+        <h3>Training Convergence</h3>
+        <p style="color: var(--text-muted); font-size: 0.95rem; margin-bottom: 1.5rem;">Accuracy progression across epochs.</p>
         <div id="training-chart" style="width: 100%; height: 350px;"></div>
     </div>
 </div>
 
-<div class="card" style="margin-bottom: 2rem;">
+<div class="card" style="margin-bottom: 3rem;">
     <h3>Beam-wise Prediction Reliability</h3>
-    <p style="color: var(--text-muted); font-size: 0.9rem;">
+    <p style="color: var(--text-muted); font-size: 0.95rem; margin-bottom: 1.5rem;">
         Model performance broken down by Beam Index. Higher bars indicate beams that are easier for the model to predict correctly.
     </p>
     <div id="beam-reliability-chart" style="width: 100%; height: 300px;"></div>
@@ -89,29 +90,29 @@
 
 <div class="card">
     <h3>Visual Performance Analysis</h3>
-    <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 1.5rem;">
+    <p style="color: var(--text-muted); font-size: 0.95rem; margin-bottom: 2rem;">
         Advanced visualizations generated from the model training and validation phases.
     </p>
     
-    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 2rem;">
-        <div style="text-align: center;">
-            <div style="background: #0f172a; padding: 10px; border-radius: 8px; border: 1px solid #334155; margin-bottom: 10px;">
-                <img src="{{ url_for('static', filename='image1.png') }}" style="max-width: 100%; height: auto; border-radius: 4px;" alt="Analysis 1">
+    <div style="display: flex; flex-direction: column; gap: 3rem; align-items: center;">
+        <div style="text-align: center; width: 100%; max-width: 1000px;">
+            <div style="background: var(--bg-surface-elevated); padding: 15px; border-radius: 12px; border: 1px solid var(--border-color); margin-bottom: 15px; box-shadow: 0 10px 20px rgba(0,0,0,0.3);">
+                <img src="{{ url_for('static', filename='image1.png') }}" style="width: 100%; height: auto; border-radius: 6px; mix-blend-mode: screen;" alt="Analysis 1">
             </div>
-            <span style="color: #94a3b8; font-size: 0.85rem;">Figure 1: Performance Metric A</span>
+            <span style="color: var(--text-muted); font-size: 0.9rem;">Figure 1: Performance Metric A</span>
         </div>
         
-        <div style="text-align: center;">
-            <div style="background: #0f172a; padding: 10px; border-radius: 8px; border: 1px solid #334155; margin-bottom: 10px;">
-                <img src="{{ url_for('static', filename='image2.png') }}" style="max-width: 100%; height: auto; border-radius: 4px;" alt="Analysis 2">
+        <div style="text-align: center; width: 100%; max-width: 1000px;">
+            <div style="background: var(--bg-surface-elevated); padding: 15px; border-radius: 12px; border: 1px solid var(--border-color); margin-bottom: 15px; box-shadow: 0 10px 20px rgba(0,0,0,0.3);">
+                <img src="{{ url_for('static', filename='image2.png') }}" style="width: 100%; height: auto; border-radius: 6px; mix-blend-mode: screen;" alt="Analysis 2">
             </div>
-            <span style="color: #94a3b8; font-size: 0.85rem;">Figure 2: Performance Metric B</span>
+            <span style="color: var(--text-muted); font-size: 0.9rem;">Figure 2: Performance Metric B</span>
         </div>
     </div>
 </div>
 
 <script>
-    // --- Chart 1: Training History ---
+    const chartFont = { family: 'Inter', color: '#8F9BB3' };
     const epochs = Array.from({length: 20}, (_, i) => i + 1);
     
     const trace1 = {
@@ -120,7 +121,7 @@
         type: 'scatter',
         mode: 'lines+markers',
         name: 'Training Acc',
-        line: {color: '#06b6d4', width: 3},
+        line: {color: '#00E5FF', width: 3},
         marker: {size: 6}
     };
 
@@ -130,22 +131,21 @@
         type: 'scatter',
         mode: 'lines',
         name: 'Validation Acc',
-        line: {color: '#8b5cf6', width: 3, dash: 'dot'}
+        line: {color: '#B100E8', width: 3, dash: 'dot'}
     };
 
     const layout1 = {
         paper_bgcolor: 'rgba(0,0,0,0)',
         plot_bgcolor: 'rgba(0,0,0,0)',
-        font: { color: '#94a3b8' },
-        margin: { t: 20, l: 40, r: 20, b: 40 },
-        xaxis: { title: 'Epochs', showgrid: false, zeroline: false },
-        yaxis: { title: 'Accuracy', showgrid: true, gridcolor: '#334155', range: [0.5, 1] },
+        font: chartFont,
+        margin: { t: 20, l: 50, r: 20, b: 50 },
+        xaxis: { title: 'Epochs', showgrid: false, zeroline: false, gridcolor: 'rgba(255,255,255,0.05)' },
+        yaxis: { title: 'Accuracy', showgrid: true, gridcolor: 'rgba(255,255,255,0.05)', zeroline: false, range: [0.5, 1] },
         legend: { x: 0.7, y: 0.1 }
     };
 
-    Plotly.newPlot('training-chart', [trace1, trace2], layout1);
+    Plotly.newPlot('training-chart', [trace1, trace2], layout1, {displayModeBar: false});
 
-    // --- Chart 2: Beam Reliability ---
     const beamIndices = Array.from({length: 16}, (_, i) => `Beam ${i}`);
     const reliability = [0.88, 0.90, 0.92, 0.94, 0.95, 0.96, 0.98, 0.99, 0.98, 0.97, 0.95, 0.93, 0.91, 0.89, 0.87, 0.85];
 
@@ -155,21 +155,28 @@
         type: 'bar',
         marker: {
             color: reliability,
-            colorscale: 'Viridis', 
-            showscale: false
+            colorscale: 'Cyan', 
+            showscale: false,
+            line: {color: 'rgba(0, 229, 255, 0.5)', width: 1}
         }
     };
 
     const layout2 = {
         paper_bgcolor: 'rgba(0,0,0,0)',
         plot_bgcolor: 'rgba(0,0,0,0)',
-        font: { color: '#94a3b8' },
-        margin: { t: 20, l: 40, r: 20, b: 60 },
-        xaxis: { title: '', tickangle: -45 },
-        yaxis: { title: 'F1-Score', showgrid: true, gridcolor: '#334155', range: [0.8, 1.0] }
+        font: chartFont,
+        margin: { t: 20, l: 50, r: 20, b: 60 },
+        xaxis: { title: '', tickangle: -45, gridcolor: 'rgba(255,255,255,0.05)' },
+        yaxis: { title: 'F1-Score', showgrid: true, gridcolor: 'rgba(255,255,255,0.05)', zeroline: false, range: [0.8, 1.0] }
     };
 
-    Plotly.newPlot('beam-reliability-chart', [trace3], layout2);
+    // Override colorscale to be cyan driven
+    trace3.marker.colorscale = [
+        [0, '#00E5FF'],
+        [1, '#B100E8']
+    ];
+
+    Plotly.newPlot('beam-reliability-chart', [trace3], layout2, {displayModeBar: false});
 </script>
 
 {% endblock %}

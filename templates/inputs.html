@@ -1,23 +1,23 @@
 {% extends "base.html" %}
 {% block content %}
 
-<div class="card" style="margin-bottom: 2rem; padding: 1.5rem; background: linear-gradient(90deg, #0f172a 0%, #1e293b 100%); border: 1px solid #334155; box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);">
-    <div style="display: flex; justify-content: space-between; align-items: center; width: 100%;">
+<div class="card" style="margin-bottom: 2rem; padding: 2.5rem; background: radial-gradient(circle at top right, var(--bg-surface-elevated), var(--bg-surface));">
+    <div style="display: flex; justify-content: space-between; align-items: center; width: 100%; flex-wrap: wrap; gap: 2rem;">
         
-        <div style="display: flex; align-items: center; gap: 1.5rem; border-right: 1px solid #475569; padding-right: 2rem; margin-right: 2rem;">
-            <div style="background: var(--accent); width: 4px; height: 45px; border-radius: 2px; box-shadow: 0 0 10px var(--accent);"></div>
+        <div style="display: flex; align-items: center; gap: 1.5rem; border-right: 1px solid var(--border-color); padding-right: 3rem;">
+            <div style="background: linear-gradient(180deg, var(--accent), var(--secondary)); width: 4px; height: 50px; border-radius: 4px; box-shadow: 0 0 15px var(--accent-glow);"></div>
             <div>
-                <h3 style="margin: 0; color: #fff; line-height: 1; font-size: 1.5rem;">{{ params.Scenario }}</h3>
-                <span style="color: var(--text-muted); font-size: 0.85rem; letter-spacing: 1px;">DEEPMIMO DATASET CONFIGURATION</span>
+                <h3 style="margin: 0; color: var(--text-main); line-height: 1; font-size: 1.8rem;">{{ params.Scenario }}</h3>
+                <span style="color: var(--text-muted); font-size: 0.85rem; letter-spacing: 2px; text-transform: uppercase;">DeepMIMO Configuration</span>
             </div>
         </div>
 
-        <div style="display: flex; gap: 4rem; flex-grow: 1;">
+        <div style="display: flex; gap: 3rem; flex-grow: 1; flex-wrap: wrap;">
             {% for k, v in params.items() %}
                 {% if k != 'Scenario' %}
-                <div>
-                    <span style="display: block; font-size: 0.7rem; color: #94a3b8; text-transform: uppercase; letter-spacing: 1.5px; margin-bottom: 6px;">{{ k }}</span>
-                    <span style="font-family: 'Consolas', monospace; font-size: 1.25rem; color: #f1f5f9; font-weight: bold;">{{ v }}</span>
+                <div style="background: rgba(255,255,255,0.02); padding: 1rem 1.5rem; border-radius: 12px; border: 1px solid var(--border-color);">
+                    <span style="display: block; font-size: 0.7rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1.5px; margin-bottom: 4px;">{{ k }}</span>
+                    <span style="font-family: 'Consolas', monospace; font-size: 1.25rem; color: var(--accent); font-weight: bold;">{{ v }}</span>
                 </div>
                 {% endif %}
             {% endfor %}
@@ -25,58 +25,58 @@
     </div>
 </div>
 
-<div class="header" style="margin-bottom: 1.5rem; display: flex; justify-content: space-between; align-items: end;">
+<div class="header" style="margin-bottom: 2rem; display: flex; justify-content: space-between; align-items: flex-end;">
     <div>
-        <h2 style="margin: 0; font-size: 1.8rem;">DFT Codebook Registry</h2>
+        <h2 style="margin: 0; font-size: 2.2rem;">DFT Codebook Registry</h2>
         <p style="margin: 8px 0 0 0; color: var(--text-muted);">Real-time precoding weights for all 16 orthogonal beams.</p>
     </div>
-    <span class="badge" style="background: #1e293b; border: 1px solid #334155; color: var(--text-muted);">Scroll for more ↓</span>
+    <span class="badge" style="background: transparent; border: 1px solid var(--border-color); color: var(--text-muted);">Scroll for more <span style="color:var(--accent);">↓</span></span>
 </div>
 
-<div style="height: 65vh; overflow-y: auto; padding-right: 15px; padding-bottom: 20px;">
-    <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 1.5rem;">
+<div style="height: 60vh; overflow-y: auto; padding-right: 15px; padding-bottom: 20px;">
+    <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 2rem;">
         
         {% for beam in beams %}
-        <div class="card" style="padding: 0; border: 1px solid #334155; overflow: hidden; display: flex; flex-direction: column; transition: transform 0.2s, box-shadow 0.2s;">
+        <div class="card" style="padding: 0; overflow: hidden; display: flex; flex-direction: column;">
             
-            <div style="background: rgba(15, 23, 42, 0.95); padding: 1.2rem; border-bottom: 1px solid #334155; display: flex; justify-content: space-between; align-items: center;">
-                <div style="display: flex; align-items: center; gap: 12px;">
-                    <div style="width: 32px; height: 32px; background: var(--accent); color: #000; border-radius: 6px; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 1.1rem; box-shadow: 0 0 15px rgba(6, 182, 212, 0.4);">
+            <div style="background: var(--bg-surface-elevated); padding: 1.5rem; border-bottom: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center;">
+                <div style="display: flex; align-items: center; gap: 16px;">
+                    <div style="width: 36px; height: 36px; background: rgba(0, 229, 255, 0.1); color: var(--accent); border: 1px solid rgba(0, 229, 255, 0.3); border-radius: 8px; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 1.1rem; box-shadow: inset 0 0 10px var(--accent-glow);">
                         {{ beam.id }}
                     </div>
-                    <span style="font-weight: 700; color: #fff; font-size: 1.1rem;">Beam {{ beam.id }}</span>
+                    <span style="font-weight: 700; color: var(--text-main); font-size: 1.15rem; font-family: var(--font-heading);">Beam {{ beam.id }}</span>
                 </div>
                 
                 <div style="display: flex; flex-direction: column; align-items: flex-end;">
-                     <span style="font-family: 'Consolas', monospace; color: var(--secondary); font-size: 1.1rem; font-weight: bold;">{{ beam.angle }}°</span>
-                     <div style="width: 40px; height: 3px; background: #334155; margin-top: 4px; border-radius: 2px; overflow: hidden;">
-                         <div style="width: {{ (beam.id / 16) * 100 }}%; height: 100%; background: var(--secondary);"></div>
+                     <span style="font-family: 'Consolas', monospace; color: var(--secondary); font-size: 1.2rem; font-weight: bold;">{{ beam.angle }}°</span>
+                     <div style="width: 50px; height: 4px; background: rgba(255,255,255,0.05); margin-top: 6px; border-radius: 2px; overflow: hidden;">
+                         <div style="width: {{ (beam.id / 16) * 100 }}%; height: 100%; background: linear-gradient(90deg, var(--accent), var(--secondary));"></div>
                      </div>
                 </div>
             </div>
 
-            <div style="padding: 1.2rem; background: #0f172a; flex-grow: 1;">
+            <div style="padding: 1.5rem; background: var(--bg-surface); flex-grow: 1;">
                 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem;">
-                    <div>
+                    <div style="display: flex; flex-direction: column; gap: 8px;">
                         {% for w in beam.weights[:4] %}
-                        <div style="display: flex; justify-content: space-between; align-items: center; font-family: 'Consolas', monospace; font-size: 0.85rem; border-bottom: 1px solid #1e293b; padding: 6px 0;">
-                            <span style="color: #64748b; font-weight: 600;">A{{ w.id }}</span>
-                            <div style="display: flex; align-items: center; gap: 8px;">
-                                <span style="color: #cbd5e1;">{{ w.val }}</span>
+                        <div style="display: flex; justify-content: space-between; align-items: center; font-family: 'Consolas', monospace; font-size: 0.85rem; padding: 6px 0; border-bottom: 1px solid rgba(255,255,255,0.03);">
+                            <span style="color: var(--text-muted); font-weight: 600;">A{{ w.id }}</span>
+                            <div style="display: flex; align-items: center; gap: 10px;">
+                                <span style="color: var(--text-main);">{{ w.val }}</span>
                                 <span style="color: {{ w.color }}; font-weight: bold;">∠{{ w.phase }}</span>
-                                <div style="width: 6px; height: 6px; border-radius: 50%; background-color: {{ w.color }}; box-shadow: 0 0 5px {{ w.color }};"></div>
+                                <div style="width: 8px; height: 8px; border-radius: 50%; background-color: {{ w.color }}; box-shadow: 0 0 8px {{ w.color }}; border: 1px solid rgba(255,255,255,0.2);"></div>
                             </div>
                         </div>
                         {% endfor %}
                     </div>
-                    <div>
+                    <div style="display: flex; flex-direction: column; gap: 8px;">
                         {% for w in beam.weights[4:] %}
-                        <div style="display: flex; justify-content: space-between; align-items: center; font-family: 'Consolas', monospace; font-size: 0.85rem; border-bottom: 1px solid #1e293b; padding: 6px 0;">
-                            <span style="color: #64748b; font-weight: 600;">A{{ w.id }}</span>
-                            <div style="display: flex; align-items: center; gap: 8px;">
-                                <span style="color: #cbd5e1;">{{ w.val }}</span>
+                        <div style="display: flex; justify-content: space-between; align-items: center; font-family: 'Consolas', monospace; font-size: 0.85rem; padding: 6px 0; border-bottom: 1px solid rgba(255,255,255,0.03);">
+                            <span style="color: var(--text-muted); font-weight: 600;">A{{ w.id }}</span>
+                            <div style="display: flex; align-items: center; gap: 10px;">
+                                <span style="color: var(--text-main);">{{ w.val }}</span>
                                 <span style="color: {{ w.color }}; font-weight: bold;">∠{{ w.phase }}</span>
-                                <div style="width: 6px; height: 6px; border-radius: 50%; background-color: {{ w.color }}; box-shadow: 0 0 5px {{ w.color }};"></div>
+                                <div style="width: 8px; height: 8px; border-radius: 50%; background-color: {{ w.color }}; box-shadow: 0 0 8px {{ w.color }}; border: 1px solid rgba(255,255,255,0.2);"></div>
                             </div>
                         </div>
                         {% endfor %}
@@ -89,13 +89,4 @@
 
     </div>
 </div>
-
-<style>
-    /* Hover Effect for Cards */
-    .card:hover {
-        border-color: var(--accent);
-        transform: translateY(-2px);
-        box-shadow: 0 10px 20px rgba(0,0,0,0.3);
-    }
-</style>
 {% endblock %}
