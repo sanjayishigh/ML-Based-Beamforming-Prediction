@@ -1,41 +1,54 @@
 from flask import Flask, render_template, request, jsonify
 import numpy as np
-import tensorflow as tf
-import deepmimo as dm
+import ai_edge_litert.interpreter as tflite
 import os
-import json
 
 app = Flask(__name__)
 
 # --- CONFIG ---
 SCENARIO = "city_16_sanfrancisco_3p5"
-CACHE_FILE = "channels_cache.npz"
+LIGHT_CACHE_FILE = "light_cache.npz"
 THRESHOLD = 1e-12 
 
 # --- 1. Load Data & Cache ---
-print("Loading DeepMIMO Dataset...")
-dataset = dm.load(SCENARIO)
-
-if os.path.exists(CACHE_FILE):
-    print("Loading Channels from Cache...")
-    cache = np.load(CACHE_FILE)
-    for i in range(len(dataset)): 
-        dataset[i].channel = cache[f'bs_{i}']
-else:
-    print("Computing Channels (This may take a moment)...")
-    ch_params = dm.ChannelParameters()
-    ch_params.bs_antenna.shape = [8, 1] 
-    dataset.compute_channels(ch_params)
-    np.savez_compressed(CACHE_FILE, **{f'bs_{i}': dataset[i].channel for i in range(len(dataset))})
-
-# --- 2. Load Models ---
-print("Loading Keras Models...")
-models = {}
+print("Loading Lightweight Channels and Positions Cache...")
 try:
-    # Logic: Dataset[0] -> BS_3, Dataset[1] -> BS_2, Dataset[2] -> BS_1
-    models[0] = tf.keras.models.load_model('./models/san_fran_BS_3_model.keras') 
-    models[1] = tf.keras.models.load_model('./models/san_fran_BS_2_model.keras') 
-    models[2] = tf.keras.models.load_model('./models/san_fran_BS_1_model.keras') 
+    cache = np.load(LIGHT_CACHE_FILE)
+    # We'll create a dictionary-like object to mimic the dataset[i] access
+    class MockDataset:
+        def __init__(self, idx, cache):
+            self.channel = cache[f'bs_{idx}']
+            self.tx_pos = cache[f'bs_{idx}_tx_pos']
+            self.rx_pos = cache[f'bs_{idx}_rx_pos']
+
+    dataset = {i: MockDataset(i, cache) for i in range(3)}
+except Exception as e:
+    print(f"Error loading {LIGHT_CACHE_FILE}: {e}")
+    # Provide dummy fallback just in case to prevent crashing
+    dataset = None
+
+# --- 2. Load Models (TFLite) ---
+print("Loading TFLite Models...")
+models = {}
+def load_tflite_model(model_path):
+    interpreter = tflite.Interpreter(model_path=model_path)
+    interpreter.allocate_tensors()
+    input_details = interpreter.get_input_details()
+    output_details = interpreter.get_output_details()
+    
+    def predict(X_in):
+        X_in = X_in.astype(np.float32)
+        interpreter.set_tensor(input_details[0]['index'], X_in)
+        interpreter.invoke()
+        output_data = interpreter.get_tensor(output_details[0]['index'])
+        return output_data
+        
+    return predict
+
+try:
+    models[0] = load_tflite_model('./models/san_fran_BS_3_model.tflite') 
+    models[1] = load_tflite_model('./models/san_fran_BS_2_model.tflite') 
+    models[2] = load_tflite_model('./models/san_fran_BS_1_model.tflite') 
     print("Models Loaded Successfully.")
 except OSError:
     print("WARNING: Models not found in /models directory. Predictions will fail.")
@@ -56,8 +69,7 @@ def index():
 
 @app.route('/inputs')
 def inputs_page():
-    # Fix: Use 'rx_pos' instead of 'user'
-    num_users = dataset[0].rx_pos.shape[0]
+    num_users = dataset[0].rx_pos.shape[0] if dataset else 0
     
     params = {
         "Scenario": SCENARIO,
@@ -69,12 +81,10 @@ def inputs_page():
         "Beams": 16
     }
 
-    # Generate Dynamic Data for ALL 16 Beams
     all_beams = []
     for b_idx in range(16): 
         w_vec = CODEBOOK[:, b_idx]
         
-        # Calculate Steering Angle (Approx for DFT)
         angle_deg = (b_idx - 7.5) * (180 / 16) 
         
         weights_data = []
@@ -100,7 +110,6 @@ def inputs_page():
 
 @app.route('/analytics')
 def analytics_page():
-    # Hardcoded stats for display
     stats = [
         {"name": "BS 3 (Dataset 0)", "top1": "95.85%", "top3": "99.93%", "eff": "96.92%"},
         {"name": "BS 2 (Dataset 1)", "top1": "97.85%", "top3": "99.90%", "eff": "99.54%"},
@@ -112,30 +121,25 @@ def analytics_page():
 def compare_page():
     samples = []
     
-    # Fix: Use 'rx_pos' here instead of 'user'
-    num_users = dataset[0].rx_pos.shape[0] 
+    if not dataset: return render_template('compare.html', samples=[])
     
-    # Select 10 random users
+    num_users = dataset[0].rx_pos.shape[0] 
     indices = np.random.choice(num_users, 10, replace=False)
     
     for idx in indices:
-        # Get coordinates for display
         coords = dataset[0].rx_pos[idx]
         
-        # 1. Prediction (Using Model 0 / BS 3)
         h = dataset[0].channel[idx].squeeze()
         X_in = np.stack([np.real(h), np.imag(h)], axis=-1)
         norm_factor = np.max(np.abs(X_in)) + 1e-9
         X_in = (X_in / norm_factor)[np.newaxis, ..., np.newaxis]
         
-        pred_probs = models[0].predict(X_in, verbose=0)
+        pred_probs = models[0](X_in)
         pred_beam = np.argmax(pred_probs)
         
-        # 2. Ground Truth
         powers = np.abs(np.conj(h) @ CODEBOOK)**2
         true_beam = np.argmax(powers)
         
-        # 3. Check Match
         match = "✅ Match" if pred_beam == true_beam else "❌ Mismatch"
         
         samples.append({
@@ -148,26 +152,23 @@ def compare_page():
         
     return render_template('compare.html', samples=samples)
 
-# --- EDITED PREDICT FUNCTION ---
 @app.route('/predict', methods=['POST'])
 def predict():
+    if not dataset: return jsonify({"error": "Dataset not loaded"})
+    
     data = request.json
     
-    # We rely on Dataset[0] (BS3) for the grid boundaries
     user_coords = dataset[0].rx_pos
     min_x, max_x = np.min(user_coords[:, 0]), np.max(user_coords[:, 0])
     max_y, min_y = np.min(user_coords[:, 1]), np.max(user_coords[:, 1]) 
     
-    # Handle normalized (0-1) coordinates from the 2D map click
     if 'x' in data and data['x'] <= 1.0: 
         norm_x, norm_y = data['x'], data['y']
         target_x = min_x + (norm_x * (max_x - min_x))
         target_y = min_y + (norm_y * (max_y - min_y))
     else:
-        # Fallback to direct meter input (for API testing)
         target_x, target_y = data.get('x', min_x), data.get('y', min_y)
 
-    # Find Closest User
     dists = np.linalg.norm(user_coords[:, :2] - [target_x, target_y], axis=1)
     u_idx = np.argmin(dists)
     
@@ -175,8 +176,8 @@ def predict():
     
     results = []
     powers = []
-    gains = []  # List to store gains for winner selection
-    bs_locations = {} # For Frontend Ray Tracing
+    gains = []  
+    bs_locations = {} 
     
     for i in range(3):
         h = dataset[i].channel[u_idx].squeeze()
@@ -186,21 +187,18 @@ def predict():
         norm_factor = np.max(np.abs(X_in)) + 1e-9
         X_in = (X_in / norm_factor)[np.newaxis, ..., np.newaxis]
         
-        pred_probs = models[i].predict(X_in, verbose=0)
+        pred_probs = models[i](X_in)
         pred_beam_idx = np.argmax(pred_probs)
         w = CODEBOOK[:, pred_beam_idx]
         
-        # Power Calculation
         p_val = np.abs(np.vdot(h, w))**2
         powers.append(p_val)
         
-        # Gain Calculation (The Formula You Requested)
         gain_db = 10 * np.log10(p_val / (h_power + 1e-12) + 1e-12)
         gains.append(gain_db)
         
         bs_display_name = f"BS {3-i}"
         
-        # Save BS Position for Frontend
         bs_pos = dataset[i].tx_pos[0]
         bs_locations[bs_display_name] = {'x': float(bs_pos[0]), 'y': float(bs_pos[1])}
         
@@ -214,13 +212,7 @@ def predict():
             'weights': [f"{np.abs(v):.2f}∠{np.angle(v, deg=True):.0f}°" for v in w] if p_val > THRESHOLD else []
         })
 
-    # --- CHANGED SELECTION LOGIC ---
-    # 1. Determine "Winner" based on best Gain (Efficiency) to match UI
-    # We select the BS with the highest Gain dB (e.g., -0.09 > -0.33)
     best_bs_idx = np.argmax(gains) 
-    
-    # 2. Coverage Logic (Remains UNCHANGED)
-    # Uses Raw Power to determine if we are in a building/dead zone
     max_p = max(powers)
     
     status = "Connected"
@@ -229,7 +221,7 @@ def predict():
         best_bs_idx = -1
 
     return jsonify({
-        'user_pos': user_real_pos.tolist(), # Real meters of snapped user
+        'user_pos': user_real_pos.tolist(),
         'best_bs_index': int(best_bs_idx),
         'best_bs_name': f"BS {3 - best_bs_idx}" if best_bs_idx != -1 else "None",
         'status': status,

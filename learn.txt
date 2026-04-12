@@ -1,0 +1,46 @@
+# AI-BASED BEAMFORMING PREDICTION FOR 5G/6G NETWORKS
+## MASTER CHEAT SHEET FOR INTERVIEWS
+
+This document covers all the essential concepts involved in your project: theoretical wireless communications, the DeepMIMO framework, the Machine Learning pipeline, and Web Development (Flask/Vercel).
+
+---
+
+### 1. CORE WIRELESS COMMUNICATION CONCEPTS
+*   **Beamforming:** A signal processing technique used in sensor arrays (like antennas) for directional signal transmission or reception. Instead of broadcasting signals in all directions (like a lightbulb), it focuses the signal into a specific beam directed right at the user (like a laser). This improves signal strength (SNR) and reduces interference.
+*   **Codebook:** A pre-defined set of possible beam directions that the base station (BS) can use. In this project, you have 16 distinct beams (directions).
+*   **MIMO (Multiple-Input Multiple-Output):** Using multiple antennas at both the transmitter and receiver.
+*   **Massive MIMO:** A system using an exceedingly large number of antennas (e.g., 64 or more) at the base station to serve multiple users simultaneously with high spectral efficiency.
+*   **Channel State Information (CSI):** Data that describes how a signal propagates from the transmitter to the receiver and represents the combined effect of, for example, scattering, fading, and power decay with distance. It is represented as a matrix of complex numbers (real and imaginary parts).
+*   **Ray Tracing:** A simulation method to predict signal propagation. It mathematically traces the paths of radio waves in a virtual 3D city environment (like San Francisco) to see how they bounce off buildings (multipath), lose power over distance (path loss), and get blocked (shadowing).
+
+### 2. DEEPMIMO FRAMEWORK FUNDAMENTALS
+*   **What is DeepMIMO?** An open-source, ray-tracing-based channel dataset generation framework. Since collecting real-world 5G ML data with massive MIMO arrays is too expensive, DeepMIMO generates highly realistic synthetic datasets.
+*   **Scenario Specification:** You are using the "city_16_sanfrancisco" scenario. It mathematically models city blocks.
+*   **Why use it?** It calculates the exact complex channel vectors for every user location relative to different base stations, serving as perfect ground truth data for training an ML model.
+
+### 3. THE MACHINE LEARNING PIPELINE
+*   **The Problem:** Finding the "best" beam (the one with the highest power out of 16 options) usually requires the Base Station to transmit test signals on all 16 beams (Exhaustive Search). This causes massive latency/delay.
+*   **Your ML Solution:** Use a Neural Network to predict the best beam index instantly based on limited incoming data or user coordinates.
+*   **Input Data:** The ML models in this project take the complex channel state information `h`. Because neural networks traditionally only take real numbers, you separate the complex channel data into real and imaginary parts (`np.stack([np.real(h), np.imag(h)], axis=-1)`).
+*   **Classification:** This is treated as a Classification problem. You have 16 categories class labels (the 16 possible beams). The output of the model is a softmax layer with 16 probabilities. 
+*   **Loss Function:** Categorical Crossentropy (standard for multi-class classification).
+*   **Models:** You trained separate Keras models for different base stations (BS1, BS2, BS3), saving them as `.keras` files.
+
+### 4. WEB DEVELOPMENT & INTEGRATION (FLASK/JS)
+*   **Flask (Backend Framework):** A lightweight WSGI web application framework in Python. 
+    *   **WSGI (Web Server Gateway Interface):** A standard describing how a web server communicates with web applications.
+    *   **Routing:** `@app.route('/')` maps URLs to Python functions.
+*   **Frontend (HTML/JS):** The User Interface.
+    *   **AJAX / Fetch API:** Your frontend uses JavaScript (`fetch()`) to send coordinate data (User X, Y) to the Flask API (`/predict`) in the background. It updates the DOM dynamically without reloading the whole page.
+*   **API Response (JSON):** The Flask `/predict` route calculates powers and ML predictions, returning data in JSON format so JavaScript can generate visual lines, tables, and statistics.
+
+### 5. DEPLOYMENT & DEVOPS (VERCEL)
+*   **Serverless Deployment:** Vercel doesn't run a traditional constantly-on server for Flask. Instead, it runs "Serverless Functions". When a user hits standard routes, Vercel spins up a lightweight container, runs your Python code, returns the HTML/JSON, and shuts down instantly.
+*   **vercel.json:** The configuration file that tells Vercel: "Hey, route all traffic `/(.*)` to the python WSGI application located in `app.py`".
+*   **Payload Size Challenge:** Serverless environments have strict memory/storage sizes (usually 250MB). Native `tensorflow` is almost 500MB, so switching to `tensorflow-cpu` in `requirements.txt` is an optimization to successfully deploy AI models to free-tier cloud platforms.
+
+### BE READY TO ANSWER THESE QUESTIONS:
+1. *Why did you use Neural Networks instead of traditional mathematical beam sweeping?* (Answer: To save time and reduce latency. Exhaustive search takes too long for fast-moving users, AI predicts it instantly).
+2. *How did you handle complex numbers in your Neural Network?* (Answer: I split the complex signals into two streams: real and imaginary floats, effectively adding an extra dimension to the input array).
+3. *What does the 'Gain dB' reading mean on your dashboard?* (Answer: It represents the signal power relative to a reference level, measured on a logarithmic scale. A higher/less negative dB means a stronger beam connection).
+4. *What happens if a user is in a dead zone?* (Answer: The system measures raw power. If the received power is below the predefined `THRESHOLD` (1e-12), it dynamically flags as 'Shadowed' or 'No Service' instead of forcing a fake connection).
